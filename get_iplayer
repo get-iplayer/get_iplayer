@@ -156,10 +156,11 @@ my $opt_format = {
 	subdirformat	=> [ 1, "subdirformat|subdirsformat|subdirs-format|subdir-format=s", 'Output', '--subdir-format <format>', "The format to be used for subdirectory naming.  Use substitution parameters in format string (see docs for list)."],
 	suboffset	=> [ 1, "suboffset=n", 'Output', '--suboffset <offset>', "Offset the subtitle timestamps by the specified number of milliseconds.  Requires --subtitles."],
 	subsembed	=> [ 1, "subtitlesembed|subsembed|subtitles-embed|subs-embed!", 'Output', '--subs-embed', "Embed soft subtitles in MP4 output file. Ignored with --audio-only and --ffmpeg-obsolete. Requires --subtitles. Implies --subs-mono."],
+	subsembedremovesrt	=> [ 1, "subtitlesembedremovesrt|subsembedremovesrt|subtitles-embed-remove-srt|subs-embed-remove-srt!", 'Output', '--subs-embed-remove-srt', "Remove SRT subttles file after embedding in output file. Implies --subs-embed. Default: false."],
 	subsmono	=> [ 1, "subtitlesmono|subsmono|subtitles-mono|subs-mono!", 'Output', '--subs-mono', "Create monochrome titles, with leading hyphen used to denote change of speaker. Requires --subtitles. Not required with --subs-embed."],
 	subsonly	=> [ 1, "subtitlesonly|subsonly|subtitles-only|subs-only!", 'Output', '--subtitles-only', "Only download the subtitles, not the programme"],
-	subsraw		=> [ 1, "subtitlesraw|subsraw|subtitles-raw|subs-raw!", 'Output', '--subs-raw', "Additionally save the raw subtitles file.  Requires --subtitles."],
-	subtitles	=> [ 2, "subtitles|subs!", 'Output', '--subtitles', "Download subtitles into srt/SubRip format if available and supported"],
+	subsraw		=> [ 1, "subtitlesraw|subsraw|subtitles-raw|subs-raw!", 'Output', '--subs-raw', "Additionally save the raw TTML subtitles file.  Requires --subtitles."],
+	subtitles	=> [ 2, "subtitles|subs!", 'Output', '--subtitles', "Download subtitles in TTML format if available and convert into SRT/SubRip format"],
 	tagonly		=> [ 1, "tagonly|tag-only!", 'Output', '--tag-only', "Only update the programme metadata tag and not download the programme. Use with --history or --tag-only-filename."],
 	tagonlyfilename		=> [ 1, "tagonlyfilename|tag-only-filename=s", 'Output', '--tag-only-filename <filename>', "Add metadata tags to specified file (ignored unless used with --tag-only)"],
 	thumb		=> [ 1, "thumb|thumbnail!", 'Output', '--thumb', "Download thumbnail image if available"],
@@ -850,6 +851,12 @@ sub init_search {
 		$opt->{subtitles} = 1;
 	}
 
+	# Set --subs-embed if --subs-embed-remove-srt is used
+	if ( $opt->{subsembedremovesrt} ) {
+		$opt->{subsembed} = 1;
+	}
+
+	# Set --subs-mono if --subs-embed is used
 	if ( $opt->{subsembed} ) {
 		$opt->{subsmono} = 1;
 	}
@@ -6939,6 +6946,10 @@ sub postproc {
 
 	if ( (! $return) && -f $prog->{filepart} && stat($prog->{filepart})->size > $min_download_size ) {
 		unlink( $audio_file, $video_file );
+		if ( $opt->{subsembed} && $opt->{subsembedremovesrt} && -f $prog->{subsfile} ) {
+			main::logger "INFO: Removing SRT subtitles file after embedding\n";
+			unlink( $prog->{subsfile} );
+		}
 	} else {
 		# remove the failed converted file
 		unlink $prog->{filepart};
