@@ -6244,8 +6244,9 @@ sub parse_dash_connection {
 	my @video_medias;
 	for my $set ( $xpc->findnodes('mpd:AdaptationSet', $period) ) {
 		my $content_type = $set->findvalue('@contentType');
-		my ($template) = $xpc->findnodes('mpd:SegmentTemplate', $set);
+		my ($set_template) = $xpc->findnodes('mpd:SegmentTemplate', $set);
 		for my $repr ( $xpc->findnodes('mpd:Representation', $set) ) {
+			my $template = $set_template;
 			my $bitrate = int($repr->findvalue('@bandwidth')/1000.0);
 			next if $min_bitrate && $bitrate < $min_bitrate;
 			next if $max_bitrate && $bitrate > $max_bitrate;
