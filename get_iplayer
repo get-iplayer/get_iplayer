@@ -6294,9 +6294,22 @@ sub parse_dash_connection {
 			if ( ! $template ) {
 				($template) = $xpc->findnodes('mpd:SegmentTemplate', $repr);
 			}
-			my $segment_duration = $template->findvalue('@duration') / $template->findvalue('@timescale');
-			my $num_segments = int($programme_duration / $segment_duration);
-			$num_segments++ if $segment_duration * $num_segments < $programme_duration;
+			my $timescale = $template->findvalue('@timescale') || 1;
+			my ($segment_duration, $num_segments);
+			my @timeline = $xpc->findnodes('mpd:SegmentTimeline/mpd:S', $template);
+			if ( @timeline ) {
+				# SegmentTimeline: count segments (r = extra repeats), use first as nominal duration
+				$num_segments = 0;
+				for my $s ( @timeline ) {
+					$num_segments += 1 + ($s->findvalue('@r') || 0);
+				}
+				$segment_duration = $timeline[0]->findvalue('@d') / $timescale;
+			} else {
+				$segment_duration = $template->findvalue('@duration') / $timescale;
+				next unless $segment_duration;
+				$num_segments = int($programme_duration / $segment_duration);
+				$num_segments++ if $segment_duration * $num_segments < $programme_duration;
+			}
 			my $repr_media = {};
 			$repr_media->{id} = $repr->findvalue('@id');
 			$repr_media->{content_type} = $content_type;
