@@ -6294,7 +6294,11 @@ sub parse_dash_connection {
 			if ( ! $template ) {
 				($template) = $xpc->findnodes('mpd:SegmentTemplate', $repr);
 			}
-			my $timescale = $template->findvalue('@timescale') || 1;
+			my $timescale = $template->findvalue('@timescale');
+			unless ( $timescale ) {
+				main::logger "WARNING: Cannot determine DASH timescale - skipping manifest ($conn->{href})\n";
+				next;
+			}
 			my ($segment_duration, $num_segments);
 			my @timeline = $xpc->findnodes('mpd:SegmentTimeline/mpd:S', $template);
 			if ( @timeline ) {
@@ -6306,7 +6310,10 @@ sub parse_dash_connection {
 				$segment_duration = $timeline[0]->findvalue('@d') / $timescale;
 			} else {
 				$segment_duration = $template->findvalue('@duration') / $timescale;
-				next unless $segment_duration;
+				unless ( $segment_duration ) {
+					main::logger "WARNING: Cannot determine DASH segment duration - skipping manifest ($conn->{href})\n";
+					next;
+				}
 				$num_segments = int($programme_duration / $segment_duration);
 				$num_segments++ if $segment_duration * $num_segments < $programme_duration;
 			}
