@@ -85,11 +85,11 @@ my $opt_format = {
 	audioonly		=> [ 1, "audioonly|audio-only!", 'Recording', '--audio-only', "Only download audio stream for TV programme. Produces .m4a file. Implies --force."],
 	downloadabortonfail	=> [ 1, "downloadabortonfail|download-abort-on-fail|download-abort-onfail!", 'Recording', '--download-abort-onfail', "Exit immediately if any stream fails to download. Use to avoid repeated failed download attempts if connection is dropped or access is blocked."],
 	excludeformat	=> [ 1, "excludeformat|exclude-format=s", 'Recording', '--exclude-format <format>,<format>,...', "Comma-separated list of media stream formats to ignore when recording. Valid values: hls,dash."],
-	excludesupplier	=> [ 1, "excludecdn|exclude-cdn|excludesupplier|exclude-supplier=s", 'Recording', '--exclude-supplier <supplier>,<supplier>,...', "Comma-separated list of media stream suppliers (CDNs) to skip. Possible values: akamai,limelight,bidi,cloudfront. Synonym: --exclude-cdn."],
+	excludesupplier	=> [ 1, "excludecdn|exclude-cdn|excludesupplier|exclude-supplier=s", 'Recording', '--exclude-supplier <supplier>,<supplier>,...', "Comma-separated list of media stream suppliers (CDNs) to skip. Valid values: akamai,bidi,cloudfront. Synonym: --exclude-cdn."],
 	force		=> [ 1, "force|force-download!", 'Recording', '--force', "Ignore programme history (unsets --hide option also)."],
 	get		=> [ 2, "get|record|g!", 'Recording', '--get, -g', "Start recording matching programmes. Search terms required."],
 	includeformat	=> [ 1, "includeformat|include-format=s", 'Recording', '--include-format <format>,<format>,...', "Comma-separated list of media stream to use when recording. Overrides --exclude-format. Valid values: hls,dash"],
-	includesupplier	=> [ 1, "includecdn|include-cdn|includesupplier|include-supplier=s", 'Recording', '--include-supplier <supplier>,<supplier>,...', "Comma-separated list of media stream suppliers (CDNs) to use if not included by default or if previously excluded by --exclude-supplier. Possible values: akamai,limelight,bidi,cloudfront. Synonym: --include-cdn."],
+	includesupplier	=> [ 1, "includecdn|include-cdn|includesupplier|include-supplier=s", 'Recording', '--include-supplier <supplier>,<supplier>,...', "Comma-separated list of media stream suppliers (CDNs) to use if not included by default or if previously excluded by --exclude-supplier. Valid values: akamai,bidi,cloudfront. Synonym: --include-cdn."],
 	hash		=> [ 1, "hash!", 'Recording', '--hash', "Show recording progress as hashes"],
 	logprogress		=> [ 1, "log-progress|logprogress!", 'Recording', '--log-progress', "Force HLS/DASH download progress display to be captured when screen output is redirected to file.  Progress display is normally omitted unless writing to terminal."],
 	markdownloaded	=> [ 1, "markdownloaded|mark-downloaded!", 'Recording', '--mark-downloaded', "Mark programmes in search results or specified with --pid/--url as downloaded by inserting records in download history."],
@@ -6489,32 +6489,42 @@ sub check_unavailable {
 sub get_stream_data {
 	my ( $prog, $verpid, $media, $version ) = @_;
 	my $data = {};
-
 	main::logger "INFO: Getting stream data for version: '$version'\n" if $opt->{verbose};
 	# filter CDN suppliers
-	my @exclude_supplier = split(/,/, $opt->{excludesupplier});
+	my %supplier_abbrev = (
+		'\bak\w*\b' => 'akamai',
+		'\bcl\w*\b' => 'cloudfront',
+		'\bcf\w*\b' => 'cloudfront',
+		'\bbi\w*\b' => 'bidi',
+		'\bli\w*\b' => 'limelight',
+		'\bll\w*\b' => 'limelight',
+	);
+	my $include_opt = $opt->{'includesupplier'};
+	my $exclude_opt = $opt->{'excludesupplier'};
+	for my $abbrev ( keys %supplier_abbrev ) {
+		$include_opt =~ s/$abbrev/$supplier_abbrev{$abbrev}/gi;
+		$exclude_opt =~ s/$abbrev/$supplier_abbrev{$abbrev}/gi;
+	}
+	my @include_supplier = split(/,/, $include_opt);
+	my @exclude_supplier = split(/,/, $exclude_opt);
+	my %include_suppliers;
+	@include_suppliers{@include_supplier} = ();
+	@exclude_supplier = grep ! exists $include_suppliers{$_}, @exclude_supplier;
 	push @exclude_supplier, 'vbidi';
-	if ( $opt->{includesupplier} ) {
-		@exclude_supplier = grep { $opt->{includesupplier} !~ /\b$_\b/ } @exclude_supplier;
-	}
-	if ( grep /^ll$/, @exclude_supplier ) {
-		push @exclude_supplier, 'limelight';
-	}
-	my $exclude_regex = '^_ROGUE_VALUE_$';
+	my $exclude_supplier = '^_ROGUE_VALUE_$';
 	if ( @exclude_supplier ) {
-		$exclude_regex = '_('.(join('|', @exclude_supplier)).')';
+		$exclude_supplier = '_('.(join('|', @exclude_supplier)).')';
 	}
-
 	# filter formats
+	my @include_format = split(/,/, $opt->{includeformat});
 	my @exclude_format = split(/,/, $opt->{excludeformat});
-	if ( $opt->{includeformat} ) {
-		@exclude_format = grep { $opt->{includeformat} !~ /\b$_\b/ } @exclude_format;
-	}
-	my $exclude_format;
+	my %include_formats;
+	@include_formats{@include_format} = ();
+	@exclude_format = grep ! exists $include_formats{$_}, @exclude_format;
+	my $exclude_format = '^_ROGUE_VALUE_$';
 	if ( @exclude_format ) {
 		$exclude_format = join(',', @exclude_format);
 	}
-
 	# retrieve stream data
 	my $ua = main::create_ua( 'desktop' );
 	my $unblocked;
@@ -6559,7 +6569,7 @@ sub get_stream_data {
 				for my $ms_conn ( @{$ms_media->{connections}} ) {
 					next unless $ms_conn->{protocol} eq $ms_proto;
 					next unless grep(/^$ms_conn->{transferFormat}$/, @ms_tf) || $ms_media->{kind} eq "captions";
-					next if $ms_conn->{supplier} =~ /$exclude_regex/;
+					next if $ms_conn->{supplier} =~ /$exclude_supplier/;
 					(my $supplier = $ms_conn->{supplier}) =~ s/_https?$//;
 					if ( $ms_media->{service} =~ /deprecated/ ) {
 						$ms_media->{service} = $ms_media->{kind};
