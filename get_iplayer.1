@@ -1,4 +1,4 @@
-.TH GET_IPLAYER "1" "May 2025" "Phil Lewis" "get_iplayer Manual"
+.TH GET_IPLAYER "1" "November 2026" "Phil Lewis" "get_iplayer Manual"
 .SH NAME
 get_iplayer \- Stream Recording tool and PVR for BBC iPlayer and BBC Sounds
 .SH SYNOPSIS
@@ -177,7 +177,7 @@ Exit immediately if any stream fails to download. Use to avoid repeated failed d
 Comma\-separated list of media stream formats to ignore when recording. Valid values: hls,dash.
 .TP
 \fB\-\-exclude\-supplier <supplier>,<supplier>,...
-Comma\-separated list of media stream suppliers (CDNs) to skip. Possible values: akamai,limelight,bidi,cloudfront. Synonym: \-\-exclude\-cdn.
+Comma\-separated list of media stream suppliers (CDNs) to skip. Valid values: akamai,bidi,cloudfront. Synonym: \-\-exclude\-cdn.
 .TP
 \fB\-\-force
 Ignore programme history (unsets \-\-hide option also).
@@ -192,7 +192,7 @@ Show recording progress as hashes
 Comma\-separated list of media stream to use when recording. Overrides \-\-exclude\-format. Valid values: hls,dash
 .TP
 \fB\-\-include\-supplier <supplier>,<supplier>,...
-Comma\-separated list of media stream suppliers (CDNs) to use if not included by default or if previously excluded by \-\-exclude\-supplier. Possible values: akamai,limelight,bidi,cloudfront. Synonym: \-\-include\-cdn.
+Comma\-separated list of media stream suppliers (CDNs) to use if not included by default or if previously excluded by \-\-exclude\-supplier. Valid values: akamai,bidi,cloudfront. Synonym: \-\-include\-cdn.
 .TP
 \fB\-\-log\-progress
 Force HLS/DASH download progress display to be captured when screen output is redirected to file.  Progress display is normally omitted unless writing to terminal.
@@ -349,14 +349,17 @@ Offset the subtitle timestamps by the specified number of milliseconds.  Require
 \fB\-\-subs\-embed
 Embed soft subtitles in MP4 output file. Ignored with \-\-audio\-only and \-\-ffmpeg\-obsolete. Requires \-\-subtitles. Implies \-\-subs\-mono.
 .TP
+\fB\-\-subs\-embed\-remove\-srt
+Remove SRT subttles file after embedding in output file. Implies \-\-subs\-embed. Default: false.
+.TP
 \fB\-\-subs\-mono
 Create monochrome titles, with leading hyphen used to denote change of speaker. Requires \-\-subtitles. Not required with \-\-subs\-embed.
 .TP
 \fB\-\-subs\-raw
-Additionally save the raw subtitles file.  Requires \-\-subtitles.
+Additionally save the raw TTML subtitles file.  Requires \-\-subtitles.
 .TP
 \fB\-\-subtitles
-Download subtitles into srt/SubRip format if available and supported
+Download subtitles in TTML format if available and convert into SRT/SubRip format
 .TP
 \fB\-\-subtitles\-only
 Only download the subtitles, not the programme
@@ -466,34 +469,37 @@ Override the user profile directory
 Refresh cache
 .TP
 \fB\-\-refresh\-abort\-onerror
-Abort cache refresh for programme type if data for any channel fails to download.  Use \-\-refresh\-exclude to temporarily skip failing channels.
+Abort cache refresh for programme type if data for any channel fails to download.  Use \-\-refresh\-exclude{\-tv,\-radio} to temporarily skip failing channels.
 .TP
 \fB\-\-refresh\-exclude <channel>,<channel>,...
-Exclude matched channel(s) when refreshing cache (comma\-separated regex list).  Defaults to substring match.  Overrides \-\-refresh\-include\-groups[\-{tv,radio}] status for specified channel(s)
+Exclude matched channel(s) when refreshing cache (comma\-separated regex list).  Defaults to substring match.
 .TP
 \fB\-\-refresh\-exclude\-groups <group>,<group>,...
-Exclude channel groups when refreshing radio or TV cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Exclude channel groups when refreshing radio or TV cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'. Default: 'international'
 .TP
 \fB\-\-refresh\-exclude\-groups\-radio <group>,<group>,...
-Exclude channel groups when refreshing radio cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Exclude channel groups when refreshing radio cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'. Default: 'international'
 .TP
 \fB\-\-refresh\-exclude\-groups\-tv <group>,<group>,...
-Exclude channel groups when refreshing TV cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Exclude channel groups when refreshing TV cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'. Default: 'international'
 .TP
 \fB\-\-refresh\-future
 Obtain future programme schedule when refreshing cache
 .TP
 \fB\-\-refresh\-include <channel>,<channel>,...
-Include matched channel(s) when refreshing cache (comma\-separated regex list).  Defaults to substring match.  Overrides \-\-refresh\-exclude\-groups[\-{tv,radio}] status for specified channel(s)
+Include matched channel(s) when refreshing cache (comma\-separated regex list).  Defaults to substring match.  Overrides \-\-refresh\-exclude\-groups{\-tv,\-radio}] status for specified channel(s)
 .TP
 \fB\-\-refresh\-include\-groups <group>,<group>,...
-Include channel groups when refreshing radio or TV cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Include channel groups when refreshing radio or TV cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'
 .TP
 \fB\-\-refresh\-include\-groups\-radio <group>,<group>,...
-Include channel groups when refreshing radio cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Include channel groups when refreshing radio cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'
 .TP
 \fB\-\-refresh\-include\-groups\-tv <group>,<group>,...
-Include channel groups when refreshing TV cache (comma\-separated values).  Valid values: 'national', 'regional', 'local'
+Include channel groups when refreshing TV cache (comma\-separated values).  Valid values: 'international', 'national', 'regional', 'local'
+.TP
+\fB\-\-refresh\-include\-hd
+Include HD versions of channel schedules when refreshing TV programme cache. Default: false
 .TP
 \fB\-\-refresh\-limit <days>
 Minimum number of days of programmes to cache. Default: 7 Min: 1 Max: 30
@@ -596,7 +602,7 @@ get_iplayer was written by Phil Lewis <iplayer2 (at sign) linuxcentre.net> and i
 .PP
 This manual page was originally written by Jonathan Wiltshire <jmw@debian.org> for the Debian project (but may be used by others).
 .SH COPYRIGHT NOTICE
-get_iplayer v3.36
+get_iplayer v3.37
   Copyright (C) 2008\-2010 Phil Lewis, 2010\- get_iplayer contributors
   This program comes with ABSOLUTELY NO WARRANTY; for details use \-\-warranty.
   This is free software, and you are welcome to redistribute it under certain
